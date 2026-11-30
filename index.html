@@ -9,7 +9,15 @@
 </head>
 <body class="theme-dark">
 
+    <div id="version-badge">v0.2.2</div>
+
     <div id="sidebar">
+        <div id="user-panel">
+            <img id="user-avatar" src="" style="display:none; width:30px; height:30px; border-radius:50%; object-fit:cover; margin-right:5px;">
+            <span id="user-display" style="flex-grow:1;">Гость</span>
+            <button id="btn-login-ui" style="width:auto; padding:2px 5px; font-size:10px;">Войти</button>
+        </div>
+
         <h2>Уровни</h2>
         <div class="layer-controls">
             <button id="layer-down" class="action-btn">▼</button>
@@ -20,95 +28,170 @@
         <div class="tool-group">
             <h3>Настройки</h3>
             <label><input type="checkbox" id="toggle-grid" checked> Сетка</label><br>
-            <label><input type="checkbox" id="toggle-snap" checked> Магнит (Сетка 4px)</label><br>
+            <label><input type="checkbox" id="toggle-snap" checked> Магнит (Сетка)</label><br>
             <label><input type="checkbox" id="toggle-snap-doors" checked> Магнит (Двери)</label><br>
             <label><input type="checkbox" id="toggle-snap-obj" checked> Магнит (Объекты)</label><br>
-            <select id="theme-select" style="margin-top:5px;">
+            <select id="theme-select" style="margin-top:5px; width: 100%; padding:2px;">
                 <option value="theme-dark">Темная</option>
-                <option value="theme-light">Светлая (Печать)</option>
+                <option value="theme-light">Светлая</option>
                 <option value="theme-term">Терминал</option>
             </select>
         </div>
 
         <div class="tool-group">
+            <h3>Инструменты</h3>
+            <button id="btn-pixel" class="obj-btn">🖌️ Пиксельная кисть</button>
+            <input type="color" id="pixel-color" value="#ff0000" style="width:100%; height:25px; padding:0; border:none; margin-bottom:5px;">
+        </div>
+
+        <div class="tool-group">
             <h3>Библиотека</h3>
-            <div id="room-library" style="max-height: 150px; overflow-y: auto;"></div>
-            <button id="btn-custom-room" class="action-btn" style="background: #555; margin-top:10px;">🎨 Редактор комнат</button>
+            <div id="room-library" style="max-height: 120px; overflow-y: auto;"></div>
+            <button id="btn-custom-room" class="action-btn" style="background: #555; margin-top:5px;">🎨 Редактор комнат</button>
             <button id="btn-import-room" class="action-btn" style="background: #4ae288; color: #111;">📥 Импорт комнаты (.json)</button>
             <input type="file" id="import-room-json" accept=".json" style="display: none;">
         </div>
 
         <div class="tool-group">
             <h3>Объекты</h3>
-            <button id="btn-special" class="obj-btn">⚡ Спец. объекты</button>
+            <button id="btn-special" class="obj-btn">⚡ Спец</button>
             <button id="btn-ladder" class="obj-btn">🪜 Лестница</button>
             <button id="btn-scp" class="obj-btn">💀 SCP</button>
             <button id="btn-item" class="obj-btn">📦 Предмет</button>
             <button id="btn-eraser" class="obj-btn" style="background: #a33; color: white;">🧽 Ластик</button>
         </div>
 
-        <div class="tool-group" style="border-top: 1px solid #444; padding-top: 15px;">
-            <button id="undo-btn" class="action-btn" style="background: #444; border: 1px solid #ffeb3b; color: #ffeb3b;">↩️ Отменить</button>
-            <button id="btn-save" class="action-btn">💾 Сохранить в браузере</button>
-            <button id="btn-export-json" class="action-btn">📥 Скачать проект</button>
-            <label for="import-json" class="action-btn" style="display:block; text-align:center; cursor:pointer; margin-top:5px; background:#444; padding:8px; border-radius:4px; border:1px solid #666;">📤 Загрузить проект</label>
+        <div class="tool-group" style="border-top: 1px solid #444; padding-top: 5px;">
+            <button id="btn-seeds" class="action-btn" style="background:#9c27b0; color:white;">🌐 Сиды (База)</button>
+            <button id="btn-saves" class="action-btn" style="background:#2196F3; color:white;">💾 Сохранения</button>
+            <button id="btn-export-json" class="action-btn" style="margin-top:5px;">📥 Скачать проект</button>
+            <label for="import-json" class="action-btn" style="display:block; text-align:center; cursor:pointer; margin-top:2px; background:#444; padding:6px; border-radius:4px; border:1px solid #666;">📤 Загрузить проект</label>
             <input type="file" id="import-json" accept=".json" style="display: none;">
-            <button id="btn-clear" class="action-btn" style="background: #800; margin-top:5px;">🗑 Очистить этаж</button>
-            <button id="btn-export" class="action-btn" style="background: #286;">📸 Скачать PNG</button>
+            <button id="undo-btn" class="action-btn" style="background: #444; border: 1px solid #ffeb3b; color: #ffeb3b; margin-top:5px;">↩️ Отменить</button>
+            <button id="btn-clear" class="action-btn" style="background: #800; margin-top:2px;">🗑 Очистить этаж</button>
+            <button id="btn-export" class="action-btn" style="background: #286;">📸 PNG</button>
         </div>
     </div>
 
     <div id="canvas-container"></div>
+
+    <!-- Модалка Профиля -->
+    <div id="profile-modal" class="modal">
+        <h3>Мой Профиль</h3>
+        <div style="margin-bottom:15px;">
+            <label for="avatar-upload" style="display:block; background:#444; padding:5px; border-radius:4px; cursor:pointer; margin-bottom:5px;">🖼️ Загрузить аватарку</label>
+            <input type="file" id="avatar-upload" accept="image/png, image/jpeg" style="display:none;">
+        </div>
+        <div style="border-top:1px solid #555; padding-top:10px; margin-bottom:10px;">
+            <input type="text" id="new-nick" placeholder="Новый ник" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+            <input type="password" id="nick-pass" placeholder="Ваш пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+            <button id="btn-change-nick" class="action-btn">Изменить ник</button>
+        </div>
+        <div style="border-top:1px solid #555; padding-top:10px;">
+            <input type="password" id="old-pass" placeholder="Старый пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+            <input type="password" id="new-pass" placeholder="Новый пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+            <button id="btn-change-pass" class="action-btn">Сменить пароль</button>
+        </div>
+        <button class="close-modal action-btn" style="margin-top:15px;">Закрыть</button>
+    </div>
+
+    <!-- Модалка Сохранений -->
+    <div id="saves-modal" class="modal">
+        <h3>Сохранения</h3>
+        <div id="saves-list" style="max-height: 300px; overflow-y:auto; margin-bottom:10px;"></div>
+        <button id="save-new-btn" class="action-btn" style="background:#4ae288; color:#111;">💾 Сохранить текущий проект</button>
+        <button class="close-modal action-btn">Закрыть</button>
+    </div>
+
+    <!-- Модалка Аккаунта -->
+    <div id="auth-modal" class="modal">
+        <h3 id="auth-title">Вход</h3>
+        <input type="text" id="auth-user" placeholder="Логин" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+        <input type="password" id="auth-pass" placeholder="Пароль" style="width:90%; margin-bottom:10px; padding:5px; background:#333; color:white; border:1px solid #555;">
+        <button id="auth-submit" class="action-btn" style="background:#4ae288; color:#111;">Войти</button>
+        <button id="auth-switch" class="action-btn" style="font-size:12px;">Нет аккаунта? Регистрация</button>
+        <button class="close-modal action-btn">Отмена</button>
+    </div>
+
+    <!-- Модалка Сидов -->
+    <div id="seeds-modal" class="modal">
+        <h3>Готовые Сиды (Модерация)</h3>
+        <div style="display:flex; gap:5px; margin-bottom:10px;">
+            <input type="text" id="seed-name" placeholder="Имя сида" style="flex-grow:1; padding:5px;">
+            <button id="save-seed-btn" class="action-btn" style="width:auto; background:#ff9800; color:#111;">Сохранить</button>
+        </div>
+        <div id="seeds-list" style="max-height: 200px; overflow-y:auto; margin-bottom:10px; font-size:12px;"></div>
+        <button class="close-modal action-btn">Закрыть</button>
+    </div>
+
+    <!-- Модалка Названия Проекта -->
+    <div id="save-name-modal" class="modal">
+        <h3>Название проекта</h3>
+        <input type="text" id="project-name-input" placeholder="Мой проект" style="width:90%; margin-bottom:10px; padding:8px; background:#333; color:white; border:1px solid #555;">
+        <button id="confirm-save-btn" class="action-btn" style="background:#4ae288; color:#111;">Сохранить</button>
+        <button class="close-modal action-btn">Отмена</button>
+    </div>
+
+    <!-- Редактор комнат -->
+    <div id="room-editor-modal">
+        <h3>Редактор комнаты (50x50)</h3>
+        <div style="margin-bottom: 10px;">
+            <select id="editor-zone" style="padding:5px; margin-bottom:5px; width:100%;">
+                <option value="light">Легкая зона (Серый)</option>
+                <option value="heavy">Тяжелая зона (Красный)</option>
+                <option value="entrance">Вход/Выход (Белый/Желтый)</option>
+            </select>
+        </div>
+        <div style="margin-bottom: 10px; flex-wrap: wrap;">
+            <button class="brush-btn active" data-brush="1" style="background:#888;">Пол</button>
+            <button class="brush-btn" data-brush="2" style="background:#333; color:white;">Стена</button>
+            <button class="brush-btn" data-brush="3" style="background:#f44336; color:white;">Дверь</button>
+            <button class="brush-btn" data-brush="5" style="background:#4caf50; color:white;">Кнопка</button>
+            <button class="brush-btn" data-brush="6" style="background:#00bcd4; color:black;">Монитор</button>
+            <button class="brush-btn" data-brush="0" style="background:#222; color:white;">Ластик</button>
+        </div>
+        <div style="margin-bottom: 10px; color:#aaa;">
+            Масштаб: <input type="range" id="editor-zoom" min="2" max="10" value="4"> 
+            <span id="zoom-val">1x</span>
+        </div>
+        <div id="editor-canvas-container" style="border: 1px solid #555; overflow: hidden; margin: 0 auto;"></div>
+        <div style="margin-top: 10px;">
+            <input type="text" id="room-name-input" placeholder="Название" style="padding:6px; background:#333; color:white; border:1px solid #555; width: 80%;">
+        </div>
+        <button id="save-room-btn" class="action-btn" style="background: #4ae288; color: #111; margin-top: 10px;">💾 Сохранить</button>
+        <button id="close-room-btn" class="action-btn" style="margin-top: 5px;">Отмена</button>
+    </div>
+
+    <div id="room-tooltip">Нажмите <b>[E] / ПКМ</b> для настроек</div>
+
+    <!-- Настройки комнаты -->
+    <div id="room-settings-modal">
+        <h3>Настройки комнаты</h3>
+        <p id="settings-room-name" style="color:#aaa; font-size:14px; margin-bottom:10px;">Название</p>
+        <input type="text" id="room-label-input" placeholder="Текст на комнате" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
+        <button id="set-label" class="action-btn" style="background:#ff9800; color:#111;">📝 Поставить текст</button>
+        
+        <!-- НОВАЯ КНОПКА ПЕРЕМЕЩЕНИЯ ТЕКСТА -->
+        <button id="set-move-text" class="action-btn" style="background:#ff9800; color:#111; margin-bottom:10px;">✋ Переместить текст</button>
+        
+        <button id="set-rotate" class="action-btn" style="background:#2196F3; color:white;">🔄 Повернуть (90°)</button>
+        <button id="set-z-front" class="action-btn" style="background:#9c27b0; color:white;">⬆️ На передний план</button>
+        <button id="set-z-back" class="action-btn" style="background:#9c27b0; color:white;">⬇️ На задний план</button>
+        
+        <button id="set-edit" class="action-btn" style="background:#ff9800; color:#111; margin-top:5px;">✏️ Изменить комнату</button>
+        <button id="set-delete" class="action-btn" style="background:#f44336; color:white;">🗑 Удалить комнату</button>
+        <button id="set-close" class="action-btn" style="margin-top:10px;">Закрыть</button>
+    </div>
 
     <div id="selection-panel" style="display: none;">
         <h3 id="sel-title">Выберите</h3>
         <div id="sel-items"></div>
     </div>
 
-    <div id="room-editor-modal">
-        <h3>Редактор комнаты (50x50)</h3>
-        <div style="margin-bottom: 10px; flex-wrap: wrap;">
-            <button class="brush-btn active" data-brush="1" style="background:#888;">Пол</button>
-            <button class="brush-btn" data-brush="2" style="background:#333; color:white;">Стена</button>
-            <button class="brush-btn" data-brush="3" style="background:#f44336; color:white;">Дверь (Карта)</button>
-            <button class="brush-btn" data-brush="5" style="background:#4caf50; color:white;">Дверь (Кнопка)</button>
-            <button class="brush-btn" data-brush="6" style="background:#00bcd4; color:black;">Монитор</button>
-            <button class="brush-btn" data-brush="0" style="background:#222; color:white;">Ластик</button>
-        </div>
-        
-        <div style="margin-bottom: 10px; color:#aaa;">
-            Масштаб: <input type="range" id="editor-zoom" min="2" max="10" value="4"> 
-            <span id="zoom-val">1x</span>
-        </div>
-
-        <div id="editor-canvas-container" style="border: 1px solid #555; overflow: hidden; margin: 0 auto;"></div>
-        
-        <div style="margin-top: 15px;">
-            <input type="text" id="room-name-input" placeholder="Название" style="padding:8px; background:#333; color:white; border:1px solid #555; width: 80%;">
-        </div>
-
-        <button id="save-room-btn" class="action-btn" style="background: #4ae288; color: #111; margin-top: 10px;">💾 Сохранить</button>
-        <button id="close-room-btn" class="action-btn" style="margin-top: 5px;">Отмена</button>
-    </div>
-
-    <!-- Всплывающая подсказка -->
-    <div id="room-tooltip">Нажмите <b>[E]</b> для настроек</div>
-
-    <!-- Меню настроек комнаты -->
-    <div id="room-settings-modal">
-        <h3>Настройки комнаты</h3>
-        <p id="settings-room-name" style="color:#aaa; font-size:14px; margin-bottom:15px;">Название</p>
-        <button id="set-select" class="action-btn" style="background:#4ae288; color:#111;">📍 Выбрать (Центрировать)</button>
-        <button id="set-edit" class="action-btn" style="background:#ff9800; color:#111;">✏️ Изменить комнату</button>
-        <button id="set-delete" class="action-btn" style="background:#f44336; color:white;">🗑 Удалить с карты</button>
-        <button id="set-close" class="action-btn" style="margin-top:10px;">Закрыть</button>
-    </div>
-
-    <!-- Плавающая панель для мобилок (и ПК) -->
     <div id="mobile-controls">
-        <button id="mob-rotate">🔄 Повернуть</button>
-        <button id="mob-settings">⚙️ Настройки</button>
-        <button id="mob-delete" style="background:#f44336; color:white;">🗑️ Удалить</button>
+        <button id="mob-rotate">🔄</button>
+        <button id="mob-settings">⚙️</button>
+        <button id="mob-delete" style="background:#f44336; color:white;">🗑️</button>
         <button id="mob-zoom-in">➕</button>
         <button id="mob-zoom-out">➖</button>
     </div>

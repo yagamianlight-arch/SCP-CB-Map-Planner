@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCP CB Map Planner PRO</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/konva@9/konva.min.js"></script>
+</head>
+<body class="theme-dark">
+
+    <div id="sidebar">
+        <h2>Уровни</h2>
+        <div class="layer-controls">
+            <button id="layer-down" class="action-btn">▼</button>
+            <span id="current-layer-display">Этаж: 0</span>
+            <button id="layer-up" class="action-btn">▲</button>
+        </div>
+
+        <div class="tool-group">
+            <h3>Настройки</h3>
+            <label><input type="checkbox" id="toggle-grid" checked> Сетка</label><br>
+            <label><input type="checkbox" id="toggle-snap" checked> Магнит (Сетка 4px)</label><br>
+            <label><input type="checkbox" id="toggle-snap-doors" checked> Магнит (Двери)</label><br>
+            <label><input type="checkbox" id="toggle-snap-obj" checked> Магнит (Объекты)</label><br>
+            <select id="theme-select" style="margin-top:5px;">
+                <option value="theme-dark">Темная</option>
+                <option value="theme-light">Светлая (Печать)</option>
+                <option value="theme-term">Терминал</option>
+            </select>
+        </div>
+
+        <div class="tool-group">
+            <h3>Библиотека</h3>
+            <div id="room-library" style="max-height: 150px; overflow-y: auto;"></div>
+            <button id="btn-custom-room" class="action-btn" style="background: #555; margin-top:10px;">🎨 Редактор комнат</button>
+            <button id="btn-import-room" class="action-btn" style="background: #4ae288; color: #111;">📥 Импорт комнаты (.json)</button>
+            <input type="file" id="import-room-json" accept=".json" style="display: none;">
+        </div>
+
+        <div class="tool-group">
+            <h3>Объекты</h3>
+            <button id="btn-special" class="obj-btn">⚡ Спец. объекты</button>
+            <button id="btn-ladder" class="obj-btn">🪜 Лестница</button>
+            <button id="btn-scp" class="obj-btn">💀 SCP</button>
+            <button id="btn-item" class="obj-btn">📦 Предмет</button>
+            <button id="btn-eraser" class="obj-btn" style="background: #a33; color: white;">🧽 Ластик</button>
+        </div>
+
+        <div class="tool-group" style="border-top: 1px solid #444; padding-top: 15px;">
+            <button id="undo-btn" class="action-btn" style="background: #444; border: 1px solid #ffeb3b; color: #ffeb3b;">↩️ Отменить</button>
+            <button id="btn-save" class="action-btn">💾 Сохранить в браузере</button>
+            <button id="btn-export-json" class="action-btn">📥 Скачать проект</button>
+            <label for="import-json" class="action-btn" style="display:block; text-align:center; cursor:pointer; margin-top:5px; background:#444; padding:8px; border-radius:4px; border:1px solid #666;">📤 Загрузить проект</label>
+            <input type="file" id="import-json" accept=".json" style="display: none;">
+            <button id="btn-clear" class="action-btn" style="background: #800; margin-top:5px;">🗑 Очистить этаж</button>
+            <button id="btn-export" class="action-btn" style="background: #286;">📸 Скачать PNG</button>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="selection-panel" style="display: none;">
+        <h3 id="sel-title">Выберите</h3>
+        <div id="sel-items"></div>
+    </div>
+
+    <div id="room-editor-modal">
+        <h3>Редактор комнаты (50x50)</h3>
+        <div style="margin-bottom: 10px; flex-wrap: wrap;">
+            <button class="brush-btn active" data-brush="1" style="background:#888;">Пол</button>
+            <button class="brush-btn" data-brush="2" style="background:#333; color:white;">Стена</button>
+            <button class="brush-btn" data-brush="3" style="background:#f44336; color:white;">Дверь (Карта)</button>
+            <button class="brush-btn" data-brush="5" style="background:#4caf50; color:white;">Дверь (Кнопка)</button>
+            <button class="brush-btn" data-brush="6" style="background:#00bcd4; color:black;">Монитор</button>
+            <button class="brush-btn" data-brush="0" style="background:#222; color:white;">Ластик</button>
+        </div>
+        
+        <div style="margin-bottom: 10px; color:#aaa;">
+            Масштаб: <input type="range" id="editor-zoom" min="2" max="10" value="4"> 
+            <span id="zoom-val">1x</span>
+        </div>
+
+        <div id="editor-canvas-container" style="border: 1px solid #555; overflow: hidden; margin: 0 auto;"></div>
+        
+        <div style="margin-top: 15px;">
+            <input type="text" id="room-name-input" placeholder="Название" style="padding:8px; background:#333; color:white; border:1px solid #555; width: 80%;">
+        </div>
+
+        <button id="save-room-btn" class="action-btn" style="background: #4ae288; color: #111; margin-top: 10px;">💾 Сохранить</button>
+        <button id="close-room-btn" class="action-btn" style="margin-top: 5px;">Отмена</button>
+    </div>
+
+    <!-- Всплывающая подсказка -->
+    <div id="room-tooltip">Нажмите <b>[E]</b> для настроек</div>
+
+    <!-- Меню настроек комнаты -->
+    <div id="room-settings-modal">
+        <h3>Настройки комнаты</h3>
+        <p id="settings-room-name" style="color:#aaa; font-size:14px; margin-bottom:15px;">Название</p>
+        <button id="set-select" class="action-btn" style="background:#4ae288; color:#111;">📍 Выбрать (Центрировать)</button>
+        <button id="set-edit" class="action-btn" style="background:#ff9800; color:#111;">✏️ Изменить комнату</button>
+        <button id="set-delete" class="action-btn" style="background:#f44336; color:white;">🗑 Удалить с карты</button>
+        <button id="set-close" class="action-btn" style="margin-top:10px;">Закрыть</button>
+    </div>
+
+    <!-- Плавающая панель для мобилок (и ПК) -->
+    <div id="mobile-controls">
+        <button id="mob-rotate">🔄 Повернуть</button>
+        <button id="mob-settings">⚙️ Настройки</button>
+        <button id="mob-delete" style="background:#f44336; color:white;">🗑️ Удалить</button>
+        <button id="mob-zoom-in">➕</button>
+        <button id="mob-zoom-out">➖</button>
+    </div>
+
+    <div id="toast"></div>
+    <script src="script.js"></script>
+</body>
+</html>

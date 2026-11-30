@@ -1,0 +1,85 @@
+body { margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; height: 100vh; overflow: hidden; transition: background 0.3s, color 0.3s; }
+#sidebar { width: 260px; padding: 10px; z-index: 10; overflow-y: auto; border-right: 1px solid #444; flex-shrink: 0; }
+#canvas-container { flex-grow: 1; position: relative; overflow: hidden; touch-action: none; }
+
+/* Темы */
+.theme-dark { background-color: #1a1a1a; color: #eee; }
+.theme-dark #sidebar { background-color: #2a2a2a; }
+.theme-dark .action-btn, .theme-dark .obj-btn { background: #444; color: #fff; border: 1px solid #666; }
+
+.theme-light { background-color: #e0e0e0; color: #111; }
+.theme-light #sidebar { background-color: #f5f5f5; border-right: 1px solid #ccc; }
+.theme-light .action-btn, .theme-light .obj-btn { background: #ddd; color: #111; border: 1px solid #aaa; }
+.theme-light #selection-panel, .theme-light #room-editor-modal, .theme-light #room-settings-modal { background: #fff; color: #111; }
+
+.theme-term { background-color: #000; color: #0f0; }
+.theme-term #sidebar { background-color: #001100; border-right: 1px solid #0f0; }
+.theme-term .action-btn, .theme-term .obj-btn { background: #000; color: #0f0; border: 1px solid #0f0; }
+
+button { width: 100%; padding: 6px; margin-bottom: 4px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px;}
+button:hover { opacity: 0.8; }
+.layer-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.lib-item { display: flex; justify-content: space-between; align-items: center; background: #333; border: 1px solid #555; padding: 4px; margin-bottom: 4px; border-radius: 4px; }
+.lib-name { font-size: 12px; color: white; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-grow: 1; }
+.lib-actions { display: flex; gap: 2px; }
+.lib-actions button { width: 22px; height: 22px; padding: 0; margin: 0; font-size: 10px; background: #444; color: white; border: 1px solid #666; border-radius: 3px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+.lib-actions button:hover { background: #666; }
+
+/* Панели */
+#selection-panel { position: absolute; top: 20px; right: 20px; width: 200px; background: #2a2a2a; border: 1px solid #555; padding: 10px; z-index: 100; border-radius: 5px; }
+#sel-items { display: flex; flex-direction: column; gap: 5px; }
+.sel-item { padding: 6px; cursor: pointer; background: #444; text-align: center; border-radius: 3px; color: white; font-size: 14px;}
+.sel-item:hover, .sel-item.active { background: #666; border: 1px solid #fff; }
+
+#room-editor-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #222; border: 2px solid #4ae288; padding: 15px; z-index: 2000; text-align: center; border-radius: 8px; box-shadow: 0 0 50px black; color: white;}
+.brush-btn { padding: 4px 8px; margin: 2px; border-radius: 3px; border: 1px solid transparent; cursor: pointer; font-size: 12px;}
+.brush-btn.active { border-color: white; box-shadow: 0 0 10px white; }
+
+#room-tooltip { display: none; position: absolute; background: rgba(0, 0, 0, 0.85); color: #fff; padding: 5px 10px; border-radius: 4px; font-size: 12px; pointer-events: none; z-index: 5000; border: 1px solid #4ae288; }
+#room-tooltip b { color: #4ae288; }
+
+#room-settings-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2a2a2a; border: 2px solid #ff9800; padding: 15px; z-index: 3000; border-radius: 8px; text-align: center; box-shadow: 0 0 40px black; color: white; width: 220px; }
+#room-settings-modal h3 { margin-top: 0; color: #ff9800; font-size: 16px;}
+
+#toast { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(200, 50, 50, 0.9); color: white; padding: 8px 15px; border-radius: 5px; opacity: 0; transition: opacity 0.3s; z-index: 1000; pointer-events: none; font-size: 14px;}
+#toast.show { opacity: 1; }
+
+/* Мобильная панель управления */
+#mobile-controls {
+    display: none; position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); padding: 8px; border-radius: 25px;
+    gap: 8px; z-index: 1500; border: 1px solid #4ae288;
+    flex-wrap: wrap; justify-content: center; max-width: 95vw;
+}
+#mobile-controls button {
+    padding: 6px 10px; border-radius: 15px; border: none; background: #4ae288; color: #111;
+    font-weight: bold; font-size: 13px; cursor: pointer; width: auto; margin: 0;
+}
+
+/* --- МОБИЛЬНАЯ АДАПТАЦИЯ --- */
+@media (max-width: 768px) {
+    body { flex-direction: column; }
+    
+    /* Уменьшаем панель до 25% высоты */
+    #sidebar { 
+        width: 100%; 
+        height: 25vh; /* Было 40vh */
+        padding: 5px; 
+        font-size: 11px; 
+        border-right: none; 
+        border-bottom: 1px solid #444; 
+    }
+    #sidebar h2, #sidebar h3 { margin: 3px 0; font-size: 12px; }
+    .tool-group { margin-bottom: 5px; }
+    .layer-controls { margin-bottom: 5px; }
+    .action-btn, .obj-btn { padding: 4px; font-size: 11px; margin-bottom: 2px;}
+    
+    /* Карта занимает оставшиеся 75% */
+    #canvas-container { height: 75vh; }
+    
+    /* Модалки под размер экрана */
+    #room-editor-modal { width: 98vw; padding: 5px; }
+    #editor-canvas-container { width: 100% !important; height: 45vh !important; }
+    #editor-canvas-container canvas { width: 100% !important; height: 100% !important; }
+    #selection-panel { top: 5px; right: 5px; width: 140px; padding: 5px; }
+}

@@ -9,11 +9,11 @@
 </head>
 <body class="theme-dark">
 
-    <div id="version-badge">v0.2.2</div>
+    <div id="version-badge">v0.3.0 (Cloud)</div>
 
     <div id="sidebar">
         <div id="user-panel">
-            <img id="user-avatar" src="" style="display:none; width:30px; height:30px; border-radius:50%; object-fit:cover; margin-right:5px;">
+            <img id="user-avatar" src="" style="display:none; width:30px; height:30px; border-radius:50%; object-fit:cover; margin-right:5px; border: 1px solid #4ae288;">
             <span id="user-display" style="flex-grow:1;">Гость</span>
             <button id="btn-login-ui" style="width:auto; padding:2px 5px; font-size:10px;">Войти</button>
         </div>
@@ -48,7 +48,7 @@
             <h3>Библиотека</h3>
             <div id="room-library" style="max-height: 120px; overflow-y: auto;"></div>
             <button id="btn-custom-room" class="action-btn" style="background: #555; margin-top:5px;">🎨 Редактор комнат</button>
-            <button id="btn-import-room" class="action-btn" style="background: #4ae288; color: #111;">📥 Импорт комнаты (.json)</button>
+            <button id="btn-import-room" class="action-btn" style="background: #4ae288; color: #111;">📥 Импорт комнаты</button>
             <input type="file" id="import-room-json" accept=".json" style="display: none;">
         </div>
 
@@ -78,8 +78,9 @@
     <!-- Модалка Профиля -->
     <div id="profile-modal" class="modal">
         <h3>Мой Профиль</h3>
-        <div style="margin-bottom:15px;">
-            <label for="avatar-upload" style="display:block; background:#444; padding:5px; border-radius:4px; cursor:pointer; margin-bottom:5px;">🖼️ Загрузить аватарку</label>
+        <div style="text-align:center; margin-bottom:10px;">
+            <img id="profile-avatar-view" src="" style="width:80px; height:80px; border-radius:50%; object-fit:cover; border: 2px solid #4ae288; display:none; margin: 0 auto 10px auto;">
+            <label for="avatar-upload" style="display:block; background:#444; padding:5px; border-radius:4px; cursor:pointer;">🖼️ Сменить аватарку</label>
             <input type="file" id="avatar-upload" accept="image/png, image/jpeg" style="display:none;">
         </div>
         <div style="border-top:1px solid #555; padding-top:10px; margin-bottom:10px;">
@@ -87,17 +88,21 @@
             <input type="password" id="nick-pass" placeholder="Ваш пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
             <button id="btn-change-nick" class="action-btn">Изменить ник</button>
         </div>
-        <div style="border-top:1px solid #555; padding-top:10px;">
+        <div style="border-top:1px solid #555; padding-top:10px; margin-bottom:10px;">
             <input type="password" id="old-pass" placeholder="Старый пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
             <input type="password" id="new-pass" placeholder="Новый пароль" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
             <button id="btn-change-pass" class="action-btn">Сменить пароль</button>
+        </div>
+        <div style="border-top:1px solid #555; padding-top:10px;">
+            <h4 style="color:#4ae288; margin:5px 0;">Мои Сиды</h4>
+            <div id="my-seeds-list" style="max-height:100px; overflow-y:auto; font-size:12px; text-align:left; background:#111; padding:5px; border-radius:4px;">Загрузка...</div>
         </div>
         <button class="close-modal action-btn" style="margin-top:15px;">Закрыть</button>
     </div>
 
     <!-- Модалка Сохранений -->
     <div id="saves-modal" class="modal">
-        <h3>Сохранения</h3>
+        <h3>Облачные Сохранения</h3>
         <div id="saves-list" style="max-height: 300px; overflow-y:auto; margin-bottom:10px;"></div>
         <button id="save-new-btn" class="action-btn" style="background:#4ae288; color:#111;">💾 Сохранить текущий проект</button>
         <button class="close-modal action-btn">Закрыть</button>
@@ -115,12 +120,12 @@
 
     <!-- Модалка Сидов -->
     <div id="seeds-modal" class="modal">
-        <h3>Готовые Сиды (Модерация)</h3>
+        <h3>Общая Библиотека Сидов</h3>
         <div style="display:flex; gap:5px; margin-bottom:10px;">
             <input type="text" id="seed-name" placeholder="Имя сида" style="flex-grow:1; padding:5px;">
-            <button id="save-seed-btn" class="action-btn" style="width:auto; background:#ff9800; color:#111;">Сохранить</button>
+            <button id="save-seed-btn" class="action-btn" style="width:auto; background:#ff9800; color:#111;">Опубликовать</button>
         </div>
-        <div id="seeds-list" style="max-height: 200px; overflow-y:auto; margin-bottom:10px; font-size:12px;"></div>
+        <div id="seeds-list" style="max-height: 250px; overflow-y:auto; margin-bottom:10px; font-size:12px;"></div>
         <button class="close-modal action-btn">Закрыть</button>
     </div>
 
@@ -137,9 +142,9 @@
         <h3>Редактор комнаты (50x50)</h3>
         <div style="margin-bottom: 10px;">
             <select id="editor-zone" style="padding:5px; margin-bottom:5px; width:100%;">
-                <option value="light">Легкая зона (Серый)</option>
-                <option value="heavy">Тяжелая зона (Красный)</option>
-                <option value="entrance">Вход/Выход (Белый/Желтый)</option>
+                <option value="light">Легкая зона</option>
+                <option value="heavy">Тяжелая зона</option>
+                <option value="entrance">Вход/Выход</option>
             </select>
         </div>
         <div style="margin-bottom: 10px; flex-wrap: wrap;">
@@ -148,6 +153,8 @@
             <button class="brush-btn" data-brush="3" style="background:#f44336; color:white;">Дверь</button>
             <button class="brush-btn" data-brush="5" style="background:#4caf50; color:white;">Кнопка</button>
             <button class="brush-btn" data-brush="6" style="background:#00bcd4; color:black;">Монитор</button>
+            <!-- НОВАЯ КИСТЬ СТЕКЛО -->
+            <button class="brush-btn" data-brush="7" style="background:rgba(0,150,255,0.5); border:1px solid white; color:white;">Стекло</button>
             <button class="brush-btn" data-brush="0" style="background:#222; color:white;">Ластик</button>
         </div>
         <div style="margin-bottom: 10px; color:#aaa;">
@@ -170,14 +177,10 @@
         <p id="settings-room-name" style="color:#aaa; font-size:14px; margin-bottom:10px;">Название</p>
         <input type="text" id="room-label-input" placeholder="Текст на комнате" style="width:90%; margin-bottom:5px; padding:5px; background:#333; color:white; border:1px solid #555;">
         <button id="set-label" class="action-btn" style="background:#ff9800; color:#111;">📝 Поставить текст</button>
-        
-        <!-- НОВАЯ КНОПКА ПЕРЕМЕЩЕНИЯ ТЕКСТА -->
         <button id="set-move-text" class="action-btn" style="background:#ff9800; color:#111; margin-bottom:10px;">✋ Переместить текст</button>
-        
         <button id="set-rotate" class="action-btn" style="background:#2196F3; color:white;">🔄 Повернуть (90°)</button>
         <button id="set-z-front" class="action-btn" style="background:#9c27b0; color:white;">⬆️ На передний план</button>
         <button id="set-z-back" class="action-btn" style="background:#9c27b0; color:white;">⬇️ На задний план</button>
-        
         <button id="set-edit" class="action-btn" style="background:#ff9800; color:#111; margin-top:5px;">✏️ Изменить комнату</button>
         <button id="set-delete" class="action-btn" style="background:#f44336; color:white;">🗑 Удалить комнату</button>
         <button id="set-close" class="action-btn" style="margin-top:10px;">Закрыть</button>
@@ -197,6 +200,8 @@
     </div>
 
     <div id="toast"></div>
-    <script src="script.js"></script>
+    
+    <!-- Подключаем скрипт как модуль для Firebase -->
+    <script type="module" src="script.js"></script>
 </body>
 </html>

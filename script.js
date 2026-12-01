@@ -1,39 +1,46 @@
+// --- ИМПОРТ FIREBASE ---
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBEveB3gWJBZbsnnpbzzo5_nWgIIPa2dg4",
+    authDomain: "scp-cb-map-planner.firebaseapp.com",
+    projectId: "scp-cb-map-planner",
+    storageBucket: "scp-cb-map-planner.firebasestorage.app",
+    messagingSenderId: "7381806771",
+    appId: "1:7381806771:web:2953532a40cdb5c168cac6",
+    measurementId: "G-0QSPE0G8DP"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
 // --- БАЗОВЫЕ НАСТРОЙКИ ---
 const GRID_SIZE = 40; 
 const container = document.getElementById('canvas-container');
 let currentLayerIndex = 0;
 const layers = {}; 
-
-let currentTool = 'none';
-let selectedItem = null; 
-let customRoomsLibrary = []; 
-let history = []; 
-
-let snapRooms = true;
-let snapDoors = true;
-let snapObjects = true;
-let isTextMoving = false; 
-
-let activeRoom = null; 
-let editingRoomInstance = null; 
-let editingLibraryIndex = null; 
+let currentTool = 'none', selectedItem = null, customRoomsLibrary = [], history = []; 
+let snapRooms = true, snapDoors = true, snapObjects = true, isTextMoving = false; 
+let activeRoom = null, editingRoomInstance = null, editingLibraryIndex = null; 
 const tooltip = document.getElementById('room-tooltip');
 
-// Аккаунты
+// Аккаунт
 let currentUser = null; 
-let accounts = JSON.parse(localStorage.getItem('scp_accounts')) || {};
-let bannedUsers = JSON.parse(localStorage.getItem('banned_users')) || [];
+let currentUserAvatar = null;
 
 const SCP_LIST = [{ id: '173', name: 'SCP-173', icon: '💀' }, { id: '106', name: 'SCP-106', icon: '🕷️' }];
 const ITEM_LIST = [{ id: 'key1', name: 'Карта 1 ур.', icon: '🟨' }, { id: 'medkit', name: 'Аптечка', icon: '💊' }];
 const SPECIAL_LIST = [{ id: 'tesla', name: 'Tesla Gate', icon: '⚡' }, { id: 'check', name: 'Checkpoint', icon: '🛑' }, { id: 'decon', name: 'Деконтаминация', icon: '☣️' }];
 
-// --- ИНИЦИАЛИЗАЦИЯ СЦЕНЫ ---
-const stage = new Konva.Stage({ container: 'canvas-container', width: container.offsetWidth, height: container.offsetHeight, draggable: true });
+// --- СЦЕНА ---
+const stage = new Konva.Stage({ container: 'canvas-container', width: container.offsetWidth, height: container.offsetHeight, draggable: false });
 const gridLayer = new Konva.Layer({ listening: false });
 const pixelLayer = new Konva.Layer(); 
-stage.add(gridLayer);
-stage.add(pixelLayer);
+stage.add(gridLayer); stage.add(pixelLayer);
+
+const pixelBg = new Konva.Rect({ x: 0, y: 0, width: 5000, height: 5000, fill: 'transparent' });
+pixelLayer.add(pixelBg);
 
 function getActiveLayer() { return layers[currentLayerIndex]; }
 function createLayer(index) { const layer = new Konva.Layer(); stage.add(layer); layers[index] = layer; return layer; }
@@ -47,11 +54,10 @@ function drawGrid() {
     gridLayer.draw();
 }
 drawGrid();
-
 window.addEventListener('resize', () => { stage.width(container.offsetWidth); stage.height(container.offsetHeight); drawGrid(); });
 function showToast(msg) { const toast = document.getElementById('toast'); toast.innerText = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2000); }
 
-// --- СИСТЕМА СЛОЕВ ---
+// --- СЛОИ ---
 function updateLayerVisibility() {
     document.getElementById('current-layer-display').innerText = `Этаж: ${currentLayerIndex}`;
     const sortedIndices = Object.keys(layers).map(Number).sort((a, b) => a - b);
@@ -66,7 +72,7 @@ document.getElementById('layer-up').onclick = () => { currentLayerIndex++; if (!
 document.getElementById('layer-down').onclick = () => { currentLayerIndex--; if (!layers[currentLayerIndex]) createLayer(currentLayerIndex); updateLayerVisibility(); };
 updateLayerVisibility();
 
-// --- УМНЫЙ АВТОСНЕП ---
+// --- АВТОСНЕП ---
 function getDoorsAbsolute(room) {
     const doors = []; const gridData = room.getAttr('gridData'); if (!gridData) return doors;
     const transform = room.getAbsoluteTransform().copy(); const scale = 4; 
@@ -80,14 +86,11 @@ function getDoorsAbsolute(room) {
     }
     return doors;
 }
-
 function snapToDoors(draggedRoom) {
     if (!snapDoors) return false;
     const draggedDoors = getDoorsAbsolute(draggedRoom); if (draggedDoors.length === 0) return false;
-    const activeLayer = getActiveLayer();
-    const allRooms = activeLayer.find('.custom_room').filter(r => r !== draggedRoom);
+    const activeLayer = getActiveLayer(); const allRooms = activeLayer.find('.custom_room').filter(r => r !== draggedRoom);
     let bestDelta = null; let minDist = 12; 
-
     allRooms.forEach(room => {
         const roomDoors = getDoorsAbsolute(room);
         draggedDoors.forEach(d1 => {
@@ -143,9 +146,10 @@ function initEditor() {
 }
 
 function getBrushColor(br, zone) {
-    if (br === 3) return '#f44336';
-    if (br === 5) return '#4caf50';
-    if (br === 6) return '#00bcd4';
+    if (br === 3) return '#f44336'; // Дверь
+    if (br === 5) return '#4caf50'; // Кнопка
+    if (br === 6) return '#00bcd4'; // Монитор
+    if (br === 7) return 'rgba(0, 150, 255, 0.5)'; // Стекло
     if (zone === 'light') return br === 1 ? '#666' : '#222';
     if (zone === 'heavy') return br === 1 ? '#b71c1c' : '#4a0000'; 
     if (zone === 'entrance') return br === 1 ? '#eee' : '#c0a000'; 
@@ -156,8 +160,10 @@ function drawEditorPixel(idx, brush) {
     const r = Math.floor(idx / 50), c = idx % 50;
     const zone = document.getElementById('editor-zone') ? document.getElementById('editor-zone').value : 'light';
     let color = getBrushColor(brush, zone);
+    let stroke = brush === 7 ? 'rgba(255,255,255,0.5)' : undefined;
+    let strokeWidth = brush === 7 ? 1 : 0;
     if (brush === 0) color = '#111';
-    edLayer.add(new Konva.Rect({ x: c * ED_CELL_SIZE, y: r * ED_CELL_SIZE, width: ED_CELL_SIZE, height: ED_CELL_SIZE, fill: color }));
+    edLayer.add(new Konva.Rect({ x: c * ED_CELL_SIZE, y: r * ED_CELL_SIZE, width: ED_CELL_SIZE, height: ED_CELL_SIZE, fill: color, stroke: stroke, strokeWidth: strokeWidth }));
 }
 
 function drawPixel() {
@@ -222,7 +228,7 @@ document.getElementById('import-room-json').onchange = (e) => {
 };
 
 // --- СОЗДАНИЕ КОМНАТЫ ---
-function createRoomFromTemplate(template, x, y, customName = "Комната", customLabel = "") {
+function createRoomFromTemplate(template, x, y, customName = "Комната", customLabel = "", tX = 0, tY = 90) {
     const group = new Konva.Group({ x: x, y: y, draggable: true, name: 'custom_room', offsetX: 100, offsetY: 100 });
     const scale = 4; 
     group.setAttr('gridData', [...template.grid]); group.setAttr('roomName', customName); group.setAttr('roomLabel', customLabel);
@@ -230,20 +236,26 @@ function createRoomFromTemplate(template, x, y, customName = "Комната", c
     for (let i = 0; i < 2500; i++) {
         const val = template.grid[i]; if (val === 0 || val === undefined) continue;
         const r = Math.floor(i / 50), c = i % 50;
-        let color = val === 1 ? '#666' : (val === 2 ? '#222' : (val === 3 ? '#f44336' : (val === 5 ? '#4caf50' : '#00bcd4')));
-        group.add(new Konva.Rect({ x: c * scale, y: r * scale, width: scale, height: scale, fill: color }));
+        let color, stroke, strokeWidth;
+        if (val === 1) color = '#666';
+        else if (val === 2) color = '#222';
+        else if (val === 3) color = '#f44336';
+        else if (val === 5) color = '#4caf50';
+        else if (val === 6) color = '#00bcd4';
+        else if (val === 7) { color = 'rgba(0, 150, 255, 0.5)'; stroke = 'rgba(255,255,255,0.5)'; strokeWidth = 1; }
+        group.add(new Konva.Rect({ x: c * scale, y: r * scale, width: scale, height: scale, fill: color, stroke: stroke, strokeWidth: strokeWidth }));
     }
 
-    const txtX = group.getAttr('textX') !== undefined ? group.getAttr('textX') : 0;
-    const txtY = group.getAttr('textY') !== undefined ? group.getAttr('textY') : 90;
-    if (customLabel) group.add(new Konva.Text({ x: txtX, y: txtY, text: customLabel, fontSize: 16, fill: 'yellow', width: 200, align: 'center', name: 'room_text', draggable: false }));
+    if (customLabel) {
+        group.add(new Konva.Text({ x: tX, y: tY, text: customLabel, fontSize: 16, fill: 'yellow', width: 200, align: 'center', name: 'room_text', draggable: false, offsetX: 100 }));
+        group.setAttr('textX', tX); group.setAttr('textY', tY);
+    }
 
     group.on('mouseenter', () => { tooltip.style.display = 'block'; stage.on('mousemove.tooltip', () => { const pos = stage.getPointerPosition(); tooltip.style.left = (pos.x + 15) + 'px'; tooltip.style.top = (pos.y + 15) + 'px'; }); });
     group.on('mouseleave', () => { tooltip.style.display = 'none'; stage.off('mousemove.tooltip'); });
     
     group.on('click tap', (e) => {
-        if(e.evt && e.evt.button === 2) return; 
-        e.cancelBubble = true;
+        if(e.evt && e.evt.button === 2) return; e.cancelBubble = true;
         if (activeRoom) activeRoom.strokeEnabled(false); 
         activeRoom = group; activeRoom.strokeEnabled(true); activeRoom.stroke('cyan'); activeRoom.strokeWidth(4);
         document.getElementById('mobile-controls').style.display = 'flex'; getActiveLayer().draw();
@@ -256,13 +268,10 @@ function createRoomFromTemplate(template, x, y, customName = "Комната", c
         document.getElementById('settings-room-name').innerText = activeRoom.getAttr('roomName');
         document.getElementById('room-label-input').value = activeRoom.getAttr('roomLabel') || '';
         document.getElementById('room-settings-modal').style.display = 'block';
-        
-        // Сброс режима перемещения текста
         isTextMoving = false; activeRoom.draggable(true); 
         const txtNode = activeRoom.findOne('.room_text'); if(txtNode) txtNode.draggable(false);
         document.getElementById('set-move-text').innerText = "✋ Переместить текст";
         document.getElementById('set-move-text').style.background = "#ff9800"; document.getElementById('set-move-text').style.color = "#111";
-        
         getActiveLayer().draw();
     });
     
@@ -280,7 +289,6 @@ function createRoomFromTemplate(template, x, y, customName = "Комната", c
 
 // --- МЕНЮ НАСТРОЕК ---
 document.getElementById('set-close').onclick = () => { document.getElementById('room-settings-modal').style.display = 'none'; };
-
 document.getElementById('set-label').onclick = () => {
     if (activeRoom) {
         saveHistory();
@@ -288,41 +296,28 @@ document.getElementById('set-label').onclick = () => {
         activeRoom.setAttr('roomLabel', lbl);
         const oldText = activeRoom.findOne('.room_text'); if (oldText) oldText.destroy();
         if (lbl) {
-            const txtX = activeRoom.getAttr('textX') || 0;
-            const txtY = activeRoom.getAttr('textY') || 90;
-            activeRoom.add(new Konva.Text({ x: txtX, y: txtY, text: lbl, fontSize: 16, fill: 'yellow', width: 200, align: 'center', name: 'room_text', draggable: false }));
+            const tX = activeRoom.getAttr('textX') || 0; const tY = activeRoom.getAttr('textY') || 90;
+            activeRoom.add(new Konva.Text({ x: tX, y: tY, text: lbl, fontSize: 16, fill: 'yellow', width: 200, align: 'center', name: 'room_text', draggable: false, offsetX: 100 }));
         }
         getActiveLayer().draw(); showToast("Текст обновлен");
     }
 };
-
 document.getElementById('set-move-text').onclick = () => {
     if (!activeRoom) return;
     const textNode = activeRoom.findOne('.room_text');
     if (!textNode) return showToast("На этой комнате нет текста!");
-    
-    isTextMoving = !isTextMoving;
-    activeRoom.draggable(!isTextMoving);
-    textNode.draggable(isTextMoving);
-    
+    isTextMoving = !isTextMoving; activeRoom.draggable(!isTextMoving); textNode.draggable(isTextMoving);
     if (isTextMoving) {
-        showToast("Режим перемещения ВКЛ. Двигайте текст.");
+        showToast("Режим перемещения ВКЛ.");
         document.getElementById('set-move-text').innerText = "✅ Готово (Выйти)";
         document.getElementById('set-move-text').style.background = "#4ae288";
-        
-        textNode.off('dragend');
-        textNode.on('dragend', () => {
-            activeRoom.setAttr('textX', textNode.x());
-            activeRoom.setAttr('textY', textNode.y());
-            saveHistory();
-        });
+        textNode.off('dragend'); textNode.on('dragend', () => { activeRoom.setAttr('textX', textNode.x()); activeRoom.setAttr('textY', textNode.y()); saveHistory(); });
     } else {
         showToast("Текст закреплен.");
         document.getElementById('set-move-text').innerText = "✋ Переместить текст";
         document.getElementById('set-move-text').style.background = "#ff9800";
     }
 };
-
 document.getElementById('set-rotate').onclick = () => { if (activeRoom) { saveHistory(); activeRoom.rotation((activeRoom.rotation() + 90) % 360); getActiveLayer().draw(); } };
 document.getElementById('set-z-front').onclick = () => { if (activeRoom) { saveHistory(); activeRoom.moveToTop(); getActiveLayer().draw(); } };
 document.getElementById('set-z-back').onclick = () => { if (activeRoom) { saveHistory(); activeRoom.moveToBottom(); getActiveLayer().draw(); } };
@@ -341,36 +336,24 @@ window.addEventListener('keydown', (e) => {
         }
     }
 });
-
 document.getElementById('mob-rotate').onclick = () => document.getElementById('set-rotate').click();
 document.getElementById('mob-delete').onclick = () => document.getElementById('set-delete').click();
 document.getElementById('mob-settings').onclick = () => document.getElementById('set-label').click();
 
 // --- ПИКСЕЛЬНАЯ КИСТЬ ---
 let isDrawingPixel = false;
-document.getElementById('btn-pixel').onclick = function() {
-    currentTool = 'pixel'; document.getElementById('selection-panel').style.display = 'none';
-    document.querySelectorAll('button').forEach(b => b.classList.remove('active')); this.classList.add('active');
-    showToast("Режим кисти");
-};
-
-pixelLayer.on('mousedown touchstart', (e) => {
-    if (currentTool !== 'pixel') return;
-    if(e.evt.button === 2) return; 
-    isDrawingPixel = true; drawMapPixel();
-});
-pixelLayer.on('mousemove touchmove', () => { if (isDrawingPixel && currentTool === 'pixel') drawMapPixel(); });
-pixelLayer.on('mouseup touchend', () => isDrawingPixel = false);
-
+document.getElementById('btn-pixel').onclick = function() { currentTool = 'pixel'; document.getElementById('selection-panel').style.display = 'none'; document.querySelectorAll('button').forEach(b => b.classList.remove('active')); this.classList.add('active'); showToast("Режим кисти"); };
+stage.on('mousedown touchstart', (e) => { if (currentTool !== 'pixel' || (e.evt && e.evt.button === 2)) return; isDrawingPixel = true; drawMapPixel(); });
+stage.on('mousemove touchmove', () => { if (isDrawingPixel && currentTool === 'pixel') drawMapPixel(); });
+stage.on('mouseup touchend', () => isDrawingPixel = false);
 function drawMapPixel() {
-    const pos = stage.getPointerPosition();
-    const color = document.getElementById('pixel-color').value;
+    const pos = stage.getRelativePointerPosition(); const color = document.getElementById('pixel-color').value;
     const x = Math.floor(pos.x / 4) * 4; const y = Math.floor(pos.y / 4) * 4;
     pixelLayer.add(new Konva.Rect({ x: x, y: y, width: 4, height: 4, fill: color, name: 'pixel_draw' }));
     pixelLayer.draw();
 }
 
-// --- КЛИКИ НА СЦЕНЕ ---
+// --- КЛИКИ ---
 stage.on('click tap', function (e) {
     if (e.evt && e.evt.button === 2) return; 
     if (currentTool === 'none') return;
@@ -378,13 +361,11 @@ stage.on('click tap', function (e) {
 
     if (currentTool === 'eraser') {
         let target = e.target;
-        while (target && target.name() !== 'custom_room' && target.name() !== 'obj' && target.name() !== 'ladder_icon' && target !== activeLayer && target !== pixelLayer) { target = target.getParent(); }
+        while (target && target.name() !== 'custom_room' && target.name() !== 'obj' && target.name() !== 'ladder_icon' && target.name() !== 'pixel_draw' && target !== activeLayer && target !== pixelLayer) { target = target.getParent(); }
         if (target && target.name() === 'pixel_draw') { target.destroy(); pixelLayer.draw(); return; }
         if (target && (target.name() === 'custom_room' || target.name() === 'obj' || target.name() === 'ladder_icon')) {
             saveHistory(); target.destroy(); if(target === activeRoom) activeRoom = null; activeLayer.draw();
-        } else if (e.target.getParent() === activeLayer) {
-            saveHistory(); e.target.destroy(); activeLayer.draw();
-        }
+        } else if (e.target.getParent() === activeLayer) { saveHistory(); e.target.destroy(); activeLayer.draw(); }
         return;
     }
 
@@ -401,17 +382,11 @@ stage.on('click tap', function (e) {
 
     if (currentTool === 'scp' || currentTool === 'item' || currentTool === 'special') {
         if (!selectedItem) { showToast("Выберите объект!"); return; }
-        saveHistory();
-        const obj = new Konva.Text({ x: snapX, y: snapY, text: selectedItem.icon, fontSize: 24, draggable: true, name: 'obj' });
+        saveHistory(); const obj = new Konva.Text({ x: snapX, y: snapY, text: selectedItem.icon, fontSize: 24, draggable: true, name: 'obj' });
         obj.on('dragend', () => { if (snapObjects) obj.position({ x: Math.floor(obj.x() / GRID_SIZE) * GRID_SIZE + 20, y: Math.floor(obj.y() / GRID_SIZE) * GRID_SIZE + 20 }); activeLayer.draw(); });
         activeLayer.add(obj); activeLayer.draw();
     }
-
-    if (currentTool === 'ladder') {
-        saveHistory();
-        const ladder = new Konva.Text({ x: snapX, y: snapY, text: '🪜', fontSize: 28, draggable: true, name: 'ladder_icon' });
-        activeLayer.add(ladder); activeLayer.draw();
-    }
+    if (currentTool === 'ladder') { saveHistory(); const ladder = new Konva.Text({ x: snapX, y: snapY, text: '🪜', fontSize: 28, draggable: true, name: 'ladder_icon' }); activeLayer.add(ladder); activeLayer.draw(); }
 });
 
 // --- ПАНЕЛЬ ВЫБОРА ---
@@ -430,21 +405,22 @@ document.getElementById('btn-special').onclick = () => { currentTool = 'special'
 document.getElementById('btn-ladder').onclick = () => { currentTool = 'ladder'; selPanel.style.display = 'none'; };
 document.getElementById('btn-eraser').onclick = () => { currentTool = 'eraser'; selPanel.style.display = 'none'; };
 
-// --- АККАУНТЫ И ПРОФИЛЬ ---
-function updateUserUI() {
+// --- АККАУНТЫ (FIREBASE) ---
+async function updateUserUI() {
     const uDisp = document.getElementById('user-display');
     const btnLogin = document.getElementById('btn-login-ui');
     const avatarImg = document.getElementById('user-avatar');
     
     if (currentUser) {
-        let acc = accounts[currentUser];
-        if (typeof acc === 'string') acc = { password: acc, avatar: null };
-        
         uDisp.innerText = currentUser;
-        if (acc.avatar) { avatarImg.src = acc.avatar; avatarImg.style.display = 'block'; } else { avatarImg.style.display = 'none'; }
-        
+        if (currentUserAvatar) { avatarImg.src = currentUserAvatar; avatarImg.style.display = 'block'; } else { avatarImg.style.display = 'none'; }
         btnLogin.innerText = "Профиль";
-        btnLogin.onclick = () => document.getElementById('profile-modal').style.display = 'block';
+        btnLogin.onclick = async () => { 
+            document.getElementById('profile-modal').style.display = 'block'; 
+            document.getElementById('profile-avatar-view').src = currentUserAvatar || '';
+            document.getElementById('profile-avatar-view').style.display = currentUserAvatar ? 'block' : 'none';
+            await loadMySeeds();
+        };
     } else {
         uDisp.innerText = "Гость"; avatarImg.style.display = 'none';
         btnLogin.innerText = "Войти";
@@ -459,154 +435,195 @@ document.getElementById('auth-switch').onclick = () => {
     document.getElementById('auth-title').innerText = isRegister ? "Регистрация" : "Вход";
     document.getElementById('auth-switch').innerText = isRegister ? "Есть аккаунт? Войти" : "Нет аккаунта? Регистрация";
 };
-document.getElementById('auth-submit').onclick = () => {
+
+document.getElementById('auth-submit').onclick = async () => {
     const u = document.getElementById('auth-user').value.trim(), p = document.getElementById('auth-pass').value.trim();
     if (!u || !p) return showToast("Заполните поля!");
-    if (isRegister) {
-        if (accounts[u]) return showToast("Логин занят!");
-        accounts[u] = { password: p, avatar: null }; 
-        localStorage.setItem('scp_accounts', JSON.stringify(accounts));
-        const guestSaves = JSON.parse(localStorage.getItem('saves_guest')) || [];
-        if(guestSaves.length > 0) { localStorage.setItem(`saves_${u}`, JSON.stringify(guestSaves)); localStorage.removeItem('saves_guest'); }
-        currentUser = u; showToast("Аккаунт создан!");
-    } else {
-        let acc = accounts[u];
-        if (!acc) return showToast("Пользователь не найден!");
-        if (typeof acc === 'string') acc = { password: acc, avatar: null };
-        if (acc.password !== p) return showToast("Неверный пароль!");
-        currentUser = u; showToast("Вы вошли!");
-    }
-    document.getElementById('auth-modal').style.display = 'none';
-    updateUserUI();
+    
+    try {
+        const userRef = doc(db, "users", u);
+        const userSnap = await getDoc(userRef);
+        
+        if (isRegister) {
+            if (userSnap.exists()) return showToast("Логин занят!");
+            await setDoc(userRef, { password: p, avatar: null });
+            currentUser = u; currentUserAvatar = null; showToast("Аккаунт создан!");
+        } else {
+            if (!userSnap.exists()) return showToast("Пользователь не найден!");
+            if (userSnap.data().password !== p) return showToast("Неверный пароль!");
+            currentUser = u; currentUserAvatar = userSnap.data().avatar;
+            showToast("Вы вошли!");
+        }
+        document.getElementById('auth-modal').style.display = 'none';
+        await updateUserUI();
+    } catch (error) { showToast("Ошибка сервера: " + error.message); }
 };
 
-document.getElementById('btn-change-nick').onclick = () => {
+document.getElementById('btn-change-nick').onclick = async () => {
     const newNick = document.getElementById('new-nick').value.trim();
     const pass = document.getElementById('nick-pass').value.trim();
     if (!newNick || !pass) return showToast("Заполните поля!");
-    let acc = accounts[currentUser]; if (typeof acc === 'string') acc = { password: acc, avatar: null };
-    if (acc.password !== pass) return showToast("Неверный пароль!");
-    if (accounts[newNick]) return showToast("Этот ник уже занят!");
     
-    accounts[newNick] = acc; delete accounts[currentUser];
-    localStorage.setItem('scp_accounts', JSON.stringify(accounts));
-    const saves = localStorage.getItem(`saves_${currentUser}`);
-    if (saves) { localStorage.setItem(`saves_${newNick}`, saves); localStorage.removeItem(`saves_${currentUser}`); }
+    const userRef = doc(db, "users", currentUser);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.data().password !== pass) return showToast("Неверный пароль!");
     
+    const newUserRef = doc(db, "users", newNick);
+    if ((await getDoc(newUserRef)).exists()) return showToast("Этот ник уже занят!");
+    
+    await setDoc(newUserRef, userSnap.data());
+    await deleteDoc(userRef);
     currentUser = newNick; updateUserUI();
     showToast("Ник изменен!"); document.getElementById('new-nick').value = ''; document.getElementById('nick-pass').value = '';
 };
 
-document.getElementById('btn-change-pass').onclick = () => {
-    const oldP = document.getElementById('old-pass').value.trim();
-    const newP = document.getElementById('new-pass').value.trim();
+document.getElementById('btn-change-pass').onclick = async () => {
+    const oldP = document.getElementById('old-pass').value.trim(); const newP = document.getElementById('new-pass').value.trim();
     if (!oldP || !newP) return showToast("Заполните поля!");
-    let acc = accounts[currentUser]; if (typeof acc === 'string') acc = { password: acc, avatar: null };
-    if (acc.password !== oldP) return showToast("Неверный старый пароль!");
-    acc.password = newP; accounts[currentUser] = acc;
-    localStorage.setItem('scp_accounts', JSON.stringify(accounts));
+    const userRef = doc(db, "users", currentUser);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.data().password !== oldP) return showToast("Неверный старый пароль!");
+    
+    await setDoc(userRef, { password: newP, avatar: userSnap.data().avatar }, { merge: true });
     showToast("Пароль изменен!"); document.getElementById('old-pass').value = ''; document.getElementById('new-pass').value = '';
 };
 
 document.getElementById('avatar-upload').onchange = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
-        let acc = accounts[currentUser]; if (typeof acc === 'string') acc = { password: acc, avatar: null };
-        acc.avatar = ev.target.result; accounts[currentUser] = acc;
-        localStorage.setItem('scp_accounts', JSON.stringify(accounts));
+    reader.onload = async (ev) => {
+        const avatarData = ev.target.result;
+        await setDoc(doc(db, "users", currentUser), { avatar: avatarData }, { merge: true });
+        currentUserAvatar = avatarData;
+        document.getElementById('profile-avatar-view').src = avatarData;
+        document.getElementById('profile-avatar-view').style.display = 'block';
         updateUserUI(); showToast("Аватар обновлен!");
     };
     reader.readAsDataURL(file);
 };
 
-// --- СОХРАНЕНИЯ, СИДЫ, МОДЕРАЦИЯ ---
+async function loadMySeeds() {
+    const mySeedsList = document.getElementById('my-seeds-list');
+    mySeedsList.innerHTML = 'Загрузка...';
+    const q = query(collection(db, "seeds"), where("author", "==", currentUser));
+    const querySnapshot = await getDocs(q);
+    mySeedsList.innerHTML = '';
+    if(querySnapshot.empty) { mySeedsList.innerHTML = '<div style="color:#888;">Вы еще не создали ни одного сида.</div>'; return; }
+    
+    querySnapshot.forEach((docSnap) => {
+        const seed = docSnap.data();
+        const div = document.createElement('div');
+        div.style.cssText = "display:flex; justify-content:space-between; padding:2px; border-bottom:1px solid #333;";
+        div.innerHTML = `<span>${seed.name}</span>`;
+        mySeedsList.appendChild(div);
+    });
+}
+
+// --- СОХРАНЕНИЯ (FIREBASE) ---
 document.getElementById('btn-saves').onclick = () => { document.getElementById('saves-modal').style.display = 'block'; loadSavesList(); };
 document.getElementById('save-new-btn').onclick = () => {
+    if (!currentUser) return showToast("Войдите в аккаунт для облачных сохранений!");
     document.getElementById('saves-modal').style.display = 'none';
     document.getElementById('project-name-input').value = `Проект ${new Date().toLocaleDateString()}`;
     document.getElementById('save-name-modal').style.display = 'block';
 };
 
-document.getElementById('confirm-save-btn').onclick = () => {
+document.getElementById('confirm-save-btn').onclick = async () => {
     const name = document.getElementById('project-name-input').value || "Без имени";
-    const data = { name: name, date: new Date().toLocaleString(), rooms: customRoomsLibrary, mapLayers: {} };
-    for (let i in layers) data.mapLayers[i] = layers[i].toJSON();
-    data.pixels = pixelLayer.toJSON();
-
-    let saves = JSON.parse(localStorage.getItem(currentUser ? `saves_${currentUser}` : 'saves_guest')) || [];
-    saves.unshift(data); 
-    if (saves.length > (currentUser ? 20 : 5)) saves.pop();
-    localStorage.setItem(currentUser ? `saves_${currentUser}` : 'saves_guest', JSON.stringify(saves));
+    const mapData = { rooms: customRoomsLibrary, mapLayers: {}, pixels: pixelLayer.toJSON() };
+    for (let i in layers) mapData.mapLayers[i] = layers[i].toJSON();
     
-    document.getElementById('save-name-modal').style.display = 'none';
-    showToast("Проект сохранен!"); loadSavesList();
+    try {
+        await setDoc(doc(collection(db, "saves")), {
+            username: currentUser,
+            name: name,
+            date: new Date().toLocaleString(),
+            data: JSON.stringify(mapData)
+        });
+        document.getElementById('save-name-modal').style.display = 'none';
+        showToast("Сохранено в облако!"); loadSavesList();
+    } catch(e) { showToast("Ошибка сохранения: " + e.message); }
 };
 
-function loadSavesList() {
-    const list = document.getElementById('saves-list'); list.innerHTML = '';
-    let saves = JSON.parse(localStorage.getItem(currentUser ? `saves_${currentUser}` : 'saves_guest')) || [];
-    if (saves.length === 0) { list.innerHTML = '<div style="color:#aaa; text-align:center;">Нет сохранений</div>'; return; }
-    saves.forEach((save, idx) => {
+async function loadSavesList() {
+    const list = document.getElementById('saves-list'); list.innerHTML = 'Загрузка...';
+    if (!currentUser) { list.innerHTML = '<div style="color:#aaa;">Войдите, чтобы видеть сохранения</div>'; return; }
+    
+    const q = query(collection(db, "saves"), where("username", "==", currentUser));
+    const querySnapshot = await getDocs(q);
+    list.innerHTML = '';
+    if(querySnapshot.empty) { list.innerHTML = '<div style="color:#aaa; text-align:center;">Нет сохранений</div>'; return; }
+    
+    querySnapshot.forEach((docSnap) => {
+        const save = docSnap.data();
         const div = document.createElement('div');
         div.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#333; padding:5px; margin-bottom:5px; border-radius:4px; font-size:12px;";
         div.innerHTML = `<div><b>${save.name}</b><br><span style="color:#888; font-size:10px;">${save.date}</span></div>`;
-        const btn = document.createElement('button'); btn.innerText = "Загрузить";
-        btn.style.cssText = "width:auto; padding:2px 5px; font-size:10px; background:#4ae288; color:#111; border:none;";
-        btn.onclick = () => {
-            restoreMapData(save.mapLayers);
-            pixelLayer.destroyChildren(); if(save.pixels) { const px = Konva.Node.create(save.pixels); px.getChildren().forEach(c => { c.remove(); pixelLayer.add(c); }); }
-            pixelLayer.draw(); customRoomsLibrary = save.rooms || []; updateRoomLibraryUI();
+        
+        const btnLoad = document.createElement('button'); btnLoad.innerText = "Загрузить";
+        btnLoad.style.cssText = "width:auto; padding:2px 5px; font-size:10px; background:#4ae288; color:#111; border:none; margin-right:5px;";
+        btnLoad.onclick = () => {
+            const data = JSON.parse(save.data);
+            restoreMapData(data.mapLayers);
+            pixelLayer.destroyChildren(); if(data.pixels) { const px = Konva.Node.create(data.pixels); px.getChildren().forEach(c => { c.remove(); pixelLayer.add(c); }); }
+            pixelLayer.draw(); customRoomsLibrary = data.rooms || []; updateRoomLibraryUI();
             document.getElementById('saves-modal').style.display = 'none'; showToast("Загружено!");
         };
-        div.appendChild(btn); list.appendChild(div);
+        
+        const btnDel = document.createElement('button'); btnDel.innerText = "🗑️";
+        btnDel.style.cssText = "width:auto; padding:2px 5px; font-size:10px; background:#f44336; color:white; border:none;";
+        btnDel.onclick = async () => { if(confirm("Удалить сохранение?")) { await deleteDoc(docSnap.ref); loadSavesList(); } };
+        
+        const actDiv = document.createElement('div'); actDiv.append(btnLoad, btnDel);
+        div.appendChild(actDiv); list.appendChild(div);
     });
 }
 
+// --- СИДЫ (FIREBASE) ---
 document.getElementById('btn-seeds').onclick = () => { document.getElementById('seeds-modal').style.display = 'block'; loadSeedsList(); };
-document.getElementById('save-seed-btn').onclick = () => {
+document.getElementById('save-seed-btn').onclick = async () => {
     const name = document.getElementById('seed-name').value;
     if (!name) return showToast("Введите имя сида!");
-    if (bannedUsers.includes(currentUser)) return showToast("Вы забанены и не можете публиковать сиды!");
+    if (!currentUser) return showToast("Войдите, чтобы создавать сиды!");
     
-    const data = { name, author: currentUser || "Guest", rooms: customRoomsLibrary, mapLayers: {} };
-    for (let i in layers) data.mapLayers[i] = layers[i].toJSON();
-    let globalSeeds = JSON.parse(localStorage.getItem('global_seeds')) || [];
-    globalSeeds.unshift(data); localStorage.setItem('global_seeds', JSON.stringify(globalSeeds));
-    document.getElementById('seed-name').value = ''; showToast("Сид опубликован!"); loadSeedsList();
+    const mapData = { rooms: customRoomsLibrary, mapLayers: {}, pixels: pixelLayer.toJSON() };
+    for (let i in layers) mapData.mapLayers[i] = layers[i].toJSON();
+    
+    try {
+        await setDoc(doc(collection(db, "seeds")), {
+            name: name,
+            author: currentUser,
+            date: new Date().toLocaleString(),
+            data: JSON.stringify(mapData)
+        });
+        document.getElementById('seed-name').value = ''; showToast("Сид опубликован!"); loadSeedsList();
+    } catch(e) { showToast("Ошибка: " + e.message); }
 };
-function loadSeedsList() {
-    const list = document.getElementById('seeds-list'); list.innerHTML = '';
-    let seeds = JSON.parse(localStorage.getItem('global_seeds')) || [];
-    if (seeds.length === 0) { list.innerHTML = '<div style="color:#aaa; text-align:center;">Сидов пока нет</div>'; return; }
-    seeds.forEach((seed) => {
+
+async function loadSeedsList() {
+    const list = document.getElementById('seeds-list'); list.innerHTML = 'Загрузка...';
+    const querySnapshot = await getDocs(collection(db, "seeds"));
+    list.innerHTML = '';
+    if(querySnapshot.empty) { list.innerHTML = '<div style="color:#aaa; text-align:center;">Сидов пока нет</div>'; return; }
+    
+    querySnapshot.forEach((docSnap) => {
+        const seed = docSnap.data();
         const div = document.createElement('div');
         div.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#333; padding:5px; margin-bottom:5px; border-radius:4px;";
-        div.innerHTML = `<div><b>${seed.name}</b><br><span style="color:#888; font-size:10px;">Автор: ${seed.author}</span></div>`;
+        div.innerHTML = `<div><b>${seed.name}</b><br><span style="color:#4ae288; font-size:10px;">Автор: ${seed.author}</span><br><span style="color:#888; font-size:10px;">${seed.date}</span></div>`;
         
         const btnLoad = document.createElement('button'); btnLoad.innerText = "Загрузить";
         btnLoad.style.cssText = "width:auto; padding:2px 5px; font-size:10px; background:#ff9800; color:#111; border:none;";
         btnLoad.onclick = () => {
-            restoreMapData(seed.mapLayers); customRoomsLibrary = seed.rooms || []; updateRoomLibraryUI();
+            const data = JSON.parse(seed.data);
+            restoreMapData(data.mapLayers); customRoomsLibrary = data.rooms || []; updateRoomLibraryUI();
             document.getElementById('seeds-modal').style.display = 'none'; showToast("Сид загружен!");
         };
-        
-        const btnBan = document.createElement('button'); btnBan.innerText = "🚫";
-        btnBan.title = "Забанить автора (Локально)";
-        btnBan.style.cssText = "width:auto; padding:2px 5px; font-size:10px; background:#f44336; color:white; border:none; margin-left:5px;";
-        btnBan.onclick = () => {
-            if(confirm(`Забанить ${seed.author}?`)) {
-                bannedUsers.push(seed.author); localStorage.setItem('banned_users', JSON.stringify(bannedUsers));
-                showToast(`${seed.author} забанен!`);
-            }
-        };
-        
-        const actionDiv = document.createElement('div'); actionDiv.append(btnLoad, btnBan);
-        div.appendChild(actionDiv); list.appendChild(div);
+        div.appendChild(btnLoad); list.appendChild(div);
     });
 }
 
-// --- ВОССТАНОВЛЕНИЕ И ЭКСПОРТ/ИМПОРТ JSON ---
+// --- ВОССТАНОВЛЕНИЕ И ИМПОРТ/ЭКСПОРТ ---
 function restoreMapData(mapLayers) {
     for (let i in layers) layers[i].destroyChildren();
     for (let i in mapLayers) {
@@ -617,14 +634,10 @@ function restoreMapData(mapLayers) {
             if (c.name() === 'custom_room') {
                 const x = c.x(), y = c.y(), rot = c.rotation(), z = c.zIndex(), gridData = c.getAttr('gridData'), rName = c.getAttr('roomName'), rLbl = c.getAttr('roomLabel');
                 const tX = c.getAttr('textX'), tY = c.getAttr('textY');
-                const newRoom = createRoomFromTemplate({ grid: gridData }, x, y, rName, rLbl);
-                if (tX !== undefined) newRoom.setAttr('textX', tX);
-                if (tY !== undefined) newRoom.setAttr('textY', tY);
+                const newRoom = createRoomFromTemplate({ grid: gridData }, x, y, rName, rLbl, tX, tY);
                 newRoom.rotation(rot); newRoom.zIndex(z); layers[i].add(newRoom);
             } else {
-                c.remove();
-                if (c.name() === 'obj' || c.name() === 'ladder_icon') c.draggable(true);
-                layers[i].add(c);
+                c.remove(); if (c.name() === 'obj' || c.name() === 'ladder_icon') c.draggable(true); layers[i].add(c);
             }
         });
         layers[i].draw();
@@ -633,10 +646,12 @@ function restoreMapData(mapLayers) {
 }
 
 document.getElementById('btn-export-json').onclick = () => {
+    const projectName = prompt("Введите название проекта:", "SCP_Map_Project");
+    if (projectName === null) return;
     const saveData = { rooms: customRoomsLibrary, mapLayers: {}, pixels: pixelLayer.toJSON() };
     for (let i in layers) saveData.mapLayers[i] = layers[i].toJSON();
     const blob = new Blob([JSON.stringify(saveData)], { type: "application/json" });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = "SCP_Map_Project.json"; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${projectName}.json`; a.click();
     showToast("Файл скачан!");
 };
 
@@ -655,11 +670,10 @@ document.getElementById('import-json').onchange = (e) => {
     reader.readAsText(file); e.target.value = '';
 };
 
-document.getElementById('undo-btn').onclick = () => {
-    if (history.length > 0) { const prevState = JSON.parse(history.pop()); restoreMapData(prevState); showToast("Отменено"); }
-};
+document.getElementById('undo-btn').onclick = () => { if (history.length > 0) { const prevState = JSON.parse(history.pop()); restoreMapData(prevState); showToast("Отменено"); } };
 function saveHistory() { if (history.length > 20) history.shift(); const state = {}; for (let i in layers) state[i] = layers[i].toJSON(); history.push(JSON.stringify(state)); }
 
+// --- ЗУМ И ПАНЕЛИРОВАНИЕ ---
 stage.on('wheel', (e) => {
     e.evt.preventDefault();
     const scaleBy = 1.05, oldScale = stage.scaleX(), pointer = stage.getPointerPosition();
@@ -668,6 +682,10 @@ stage.on('wheel', (e) => {
     stage.scale({ x: newScale, y: newScale });
     stage.position({ x: pointer.x - mousePointTo.x * newScale, y: pointer.y - mousePointTo.y * newScale });
 });
+
+let isPanning = false;
+stage.on('mousedown', (e) => { if (e.evt.button === 1) { isPanning = true; stage.draggable(true); } });
+stage.on('mouseup', () => { isPanning = false; stage.draggable(false); });
 
 document.getElementById('mob-zoom-in').onclick = () => { const oldScale = stage.scaleX(); const newScale = oldScale * 1.2; stage.scale({ x: newScale, y: newScale }); stage.draw(); };
 document.getElementById('mob-zoom-out').onclick = () => { const oldScale = stage.scaleX(); const newScale = oldScale / 1.2; stage.scale({ x: newScale, y: newScale }); stage.draw(); };
